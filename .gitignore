@@ -1,0 +1,6 @@
+/target/
+/bench/target/
+/bench/FastNoise2/
+/bench/FastNoise2-avx2/
+/bench/local.csv
+/*.png
