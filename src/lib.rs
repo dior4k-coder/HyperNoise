@@ -6,6 +6,7 @@
 //!
 //! On x86-64, grid generation uses AVX2 and FMA when both are available.
 //! The portable path follows the same floating-point evaluation order.
+//! Enable the `force-scalar` feature to bypass runtime SIMD dispatch for testing.
 //!
 //! # Example
 //!
@@ -97,7 +98,7 @@ impl HyperNoise {
                 return avx2::fill2d(out, x_start, y_start, dx, dy, width, height);
             }
         }
-        tables::CORE.fill2d(out, x_start, y_start, dx, dy, width);
+        tables::CORE.fill_grid(out, x_start, y_start, dx, dy, width);
     }
 
     /// Fills a grid using the scalar reference algorithm and the coordinate
@@ -163,7 +164,9 @@ impl Default for HyperNoise {
 
 #[cfg(target_arch = "x86_64")]
 fn cpu_has_avx2_fma() -> bool {
-    std::arch::is_x86_feature_detected!("avx2") && std::arch::is_x86_feature_detected!("fma")
+    !cfg!(feature = "force-scalar")
+        && std::arch::is_x86_feature_detected!("avx2")
+        && std::arch::is_x86_feature_detected!("fma")
 }
 
 #[cfg(test)]

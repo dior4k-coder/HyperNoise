@@ -7,8 +7,12 @@ description = "Deterministic 2D Perlin noise with AVX2 and FMA grid generation a
 keywords = ["noise", "perlin", "procedural", "simd", "avx2"]
 categories = ["algorithms", "graphics", "game-development"]
 include = ["/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE", "/Cargo.lock"]
+repository = "https://github.com/dior4k-coder/HyperNoise"
 license = "MIT"
 readme = "README.md"
+
+[features]
+force-scalar = []
 
 [lib]
 name = "hypernoise"

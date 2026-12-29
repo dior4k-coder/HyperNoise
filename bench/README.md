@@ -92,3 +92,12 @@ compiler can use FMA and auto-vectorization. Without a local FastNoise2 build,
 the binary reports `n/a` for FastNoise2. It checks
 `bench/FastNoise2/build/libFastNoise.a` by default. To link another build,
 set `FN2_LIB` to the absolute archive path when invoking Cargo.
+
+To compare the portable grid implementation with point-by-point sampling
+even on an AVX2 machine, run the following command. Compare the `HyperNoise`
+and `Reference` columns. The feature only affects HyperNoise, so a linked
+FastNoise2 build can still use SIMD.
+
+```sh
+cargo run --manifest-path bench/Cargo.toml --release --locked --features force-scalar -- --scalar
+```

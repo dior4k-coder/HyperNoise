@@ -101,10 +101,11 @@ fn main() {
         .nth(1)
         .unwrap_or_else(|| "hypernoise_preview.png".to_string());
 
-    let (w, h) = (1024usize, 1024usize);
+    let banner = std::env::args().nth(2).as_deref() == Some("--banner");
+    let (w, h) = if banner { (960, 192) } else { (1024, 1024) };
     let noise = HyperNoise::new();
     let mut out = vec![0.0f32; w * h];
-    let frequency = 8.0 / 1024.0; // eight lattice cells across the image
+    let frequency = if banner { 0.02 } else { 8.0 / 1024.0 };
     noise.gen_uniform_grid2d(&mut out, 0.0, 0.0, w, h, frequency);
 
     let mut pixels = vec![0u8; w * h];

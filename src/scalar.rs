@@ -53,6 +53,62 @@ impl Core {
         u.mul_add(g1 - g0, g0)
     }
 
+    /// Reuse X weights across rows and Y interpolation across columns.
+    /// Keep the point-by-point implementation as an independent reference.
+    pub fn fill_grid(&self, out: &mut [f32], sx: f32, sy: f32, dx: f32, dy: f32, width: usize) {
+        // Short rows with sparse samples may need most of the 257 nodes.
+        if width < 32 || out.len() / width < 4 || (width < 256 && dx.abs() > 2.) {
+            return self.fill2d(out, sx, sy, dx, dy, width);
+        }
+
+        const BLOCK: usize = 1024;
+        let mut columns = [(0u8, 0., 0.); BLOCK];
+        let mut nodes = [(0., 0.); 257];
+        for start in (0..width).step_by(BLOCK) {
+            let len = (width - start).min(BLOCK);
+            let columns = &mut columns[..len];
+            // Use the low end as the local origin, including for descending grids.
+            // Track actual wrapped indices so rounding cannot invalidate the range.
+            let x = |i: usize| (sx + (i & !7) as f32 * dx) + (i & 7) as f32 * dx;
+            let first = if dx < 0. { start + len - 1 } else { start };
+            let origin = x(first).floor() as i32 as u8;
+            let mut last = 0;
+            for (i, col) in columns.iter_mut().enumerate() {
+                let x = x(start + i);
+                let fx = x.floor();
+                let xr = x - fx;
+                let k = (fx as i32 as u8).wrapping_sub(origin);
+                last = last.max(k);
+                *col = (k, xr, fade(xr));
+            }
+            for (row, line) in out.chunks_exact_mut(width).enumerate() {
+                let y = sy + row as f32 * dy;
+                let fy = y.floor();
+                let yr = y - fy;
+                let v = fade(yr);
+                let y0 = fy as i32 as u8;
+                let p0 = PERM[y0 as usize] as usize;
+                let p1 = PERM[y0.wrapping_add(1) as usize] as usize;
+                // Include the right neighbor of the last cell.
+                for (i, node) in nodes[..last as usize + 2].iter_mut().enumerate() {
+                    let k = (origin as usize + i) & 255;
+                    let a0 = self.gx[p0 + k];
+                    let a1 = self.gx[p1 + k];
+                    let b0 = self.gy[p0 + k] * yr;
+                    let b1 = self.gy[p1 + k] * (yr - 1.);
+                    *node = (v.mul_add(a1 - a0, a0), v.mul_add(b1 - b0, b0));
+                }
+                for (dst, &(k, xr, u)) in line[start..start + len].iter_mut().zip(columns.iter()) {
+                    let (a0, b0) = nodes[k as usize];
+                    let (a1, b1) = nodes[k as usize + 1];
+                    let g0 = xr.mul_add(a0, b0);
+                    let g1 = (xr - 1.).mul_add(a1, b1);
+                    *dst = u.mul_add(g1 - g0, g0);
+                }
+            }
+        }
+    }
+
     /// Fills a checked, nonempty grid using the same X grouping as the SIMD path.
     #[inline(always)]
     pub fn fill2d(

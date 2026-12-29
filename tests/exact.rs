@@ -93,6 +93,17 @@ fn rounding_can_skip_a_cell_at_unit_step() {
 }
 
 #[test]
+fn portable_grid_boundaries() {
+    for w in [31, 32, 255, 256, 1025, 2049] {
+        for h in [3, 4] {
+            for dx in [-2.25, -0.02, 0., 0.125, 1.31, 257.] {
+                check_grid(-255.75, 255.875, dx, -0.25, w, h);
+            }
+        }
+    }
+}
+
+#[test]
 fn blocks_periods_and_precision_limits() {
     for w in [127, 128, 129, 1023, 1024, 1025, 2055] {
         check_grid(-0.03125, 0.17, -0.001, 0.002, w, 4);

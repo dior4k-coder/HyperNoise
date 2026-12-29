@@ -55,7 +55,9 @@ fn main() {
     #[cfg(not(target_arch = "x86_64"))]
     let simd = false;
     #[cfg(target_arch = "x86_64")]
-    let simd = is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma");
+    let simd = !cfg!(feature = "force-scalar")
+        && is_x86_feature_detected!("avx2")
+        && is_x86_feature_detected!("fma");
 
     #[cfg(has_fastnoise2)]
     let level = unsafe {
